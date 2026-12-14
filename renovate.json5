@@ -20,7 +20,6 @@
   ],
   // Everything merges by itself once every check is green, majors included.
   automerge: true,
-  platformAutomerge: false,
 
   // Hook revisions in .pre-commit-config.yaml.
   'pre-commit': {
