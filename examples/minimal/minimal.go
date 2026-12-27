@@ -49,7 +49,7 @@ const (
 	parserVersion  = "1.0"
 )
 
-// workerRelease is stamped at build time: -ldflags "-X main.workerRelease=v0.7.0".
+// workerRelease is stamped at build time: -ldflags "-X main.workerRelease=v0.8.0".
 var workerRelease = ""
 
 // manifest declares the data types this worker supplies.

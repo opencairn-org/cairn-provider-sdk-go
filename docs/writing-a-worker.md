@@ -28,7 +28,7 @@ const (
     datasetVersion = 1                               // archive format
     parserVersion  = "1.0"                           // datasetVersion.M, bump M on every output change
 )
-var workerRelease = ""                               // -ldflags "-X main.workerRelease=v0.7.0"
+var workerRelease = ""                               // -ldflags "-X main.workerRelease=v0.8.0"
 ```
 
 `workerRelease` is your git tag and must share major.minor with the SDK
@@ -135,6 +135,15 @@ return w.PublishResultViaBlob(ctx, job, fmt.Sprintf("result:%s:d%d", in.JobID, j
         Entity: &workerv1.WorkerEvent_Activity{Activity: act}}))
 ```
 
+A multisport recording (a triathlon) is one activity per leg since core 0.8.
+`fitmap.FromFITLegs` returns one result per session of the file, with
+`multisport_group`, `multisport_leg_index` and `multisport_leg_count` set and
+the transitions typed `ACTIVITY_TYPE_TRANSITION`. Give every leg its own
+external id (for example `<id>` for the first and `<id>#2`, `<id>#3` for the
+others), overwrite the group with the provider's id of the event when it has
+one, and publish one activity event per leg. A worker that maps a provider's
+own JSON sets the same three fields itself.
+
 Before returning a terminal error, call
 `w.PublishFailureResult(ctx, job, in.Ref(), reason, cause)` so core fails
 the import-queue item with the true reason at once.
@@ -222,7 +231,7 @@ Unit tests run handlers on `inmem.New()` with responders registered by
 hand. Integration tests use `sdktest`:
 
 ```go
-core := sdktest.Start(t, sdktest.WithRelease("v0.7.0"))
+core := sdktest.Start(t, sdktest.WithRelease("v0.8.0"))
 core.SetToken("acct-1", port.TokenState{AccessToken: "tok", ExpiresAt: time.Now().Add(time.Hour)}, workersdk.OAuthClientCreds{})
 core.SetAccount("acme", "owner-1", "acct-1", "user-1")
 w := core.Worker(t, workersdk.Config{Name: "acme-fetcher", Provider: "acme", Version: "1.0", Auth: refresher})

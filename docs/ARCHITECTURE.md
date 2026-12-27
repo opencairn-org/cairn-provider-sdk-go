@@ -14,7 +14,7 @@ natsbus    Bus (port.JobBus on nats.go + JetStream), RateLimiter (port.RateLimit
 oauth      TokenSource/Client (x/oauth2 over TokenCache), Refresher (AuthHandler), Exchanger
 kvlock     Lock/Handle: leases by compare-and-set on port.KV
 webhook    Sign/Verify/VerifyTimestamped/FreshTimestamp
-fitmap     FromFIT/FromGPX → ImportedActivity (muktihari/fit, tkrajina/gpxgo)
+fitmap     FromFIT/FromFITLegs/FromGPX → ImportedActivity (muktihari/fit, tkrajina/gpxgo)
 capability DataType taxonomy, Manifest
 port       JobBus, PullSubscription, KV, RateLimiter, TokenState, TerminalError, NakWithDelayError
 inmem      Bus/KV fakes with synchronous delivery

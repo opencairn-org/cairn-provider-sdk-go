@@ -8,6 +8,28 @@ release matching the cairn-core contract it implements
 
 ## [Unreleased]
 
+## [0.8.0] — 2026-12-27
+
+The contract of cairn-core 0.8: multisport. A multisport event (triathlon,
+duathlon, brick workout) is one activity per leg. Every leg is its own
+`ActivitySourcePayload` with its own external id; the legs share
+`multisport_group` and carry `multisport_leg_index` (from 1) and
+`multisport_leg_count`. The change-over between two legs is a payload of the
+new type `ACTIVITY_TYPE_TRANSITION`. Needs cairn-core 0.8.0 or later; a worker
+built on this release tags itself `v0.8.n`.
+
+### Added
+- `proto/` regenerated from cairn-core v0.8.0: `ACTIVITY_TYPE_TRANSITION`,
+  `MultisportRef`, `Activity.multisport`, and `multisport_group`,
+  `multisport_leg_index` and `multisport_leg_count` on
+  `ActivitySourcePayload`.
+- `fitmap.FromFITLegs`: one result per session of a FIT file, each with the
+  records and laps of its own time span and the three multisport fields set.
+  A file with one session gives one result without them. `FromFIT` is
+  unchanged and still maps a multisport file as one activity.
+- `fitmap` maps the FIT sport `transition` to `ACTIVITY_TYPE_TRANSITION`
+  (before, a generic workout).
+
 ## [0.7.3] — 2026-11-20
 
 Same code as 0.7.2. The 0.7.2 tag is a valid module version, but its release

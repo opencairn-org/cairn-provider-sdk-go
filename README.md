@@ -15,7 +15,7 @@ natsbus/     the JetStream bus adapter and the shared KV rate limiter (per-secon
 oauth/       x/oauth2 token source over Cairn's token store, RFC 6749 refresher, code-exchange helper
 kvlock/      compare-and-set leases on a KV bucket (once-per-pool work)
 webhook/     constant-time HMAC-SHA256 signature checks (hex/base64, body or timestamp+body)
-fitmap/      FIT and GPX files to cairn.worker.v1.ImportedActivity
+fitmap/      FIT and GPX files to cairn.worker.v1.ImportedActivity, a multisport FIT file as one per leg
 capability/  the data-type taxonomy and the capability manifest
 port/        the interfaces the worker consumes (JobBus, KV, RateLimiter, typed errors)
 inmem/       in-memory bus and KV for unit tests
@@ -73,7 +73,7 @@ go run ./examples/minimal
 
 The SDK's **major.minor equals the cairn-core contract it implements**
 ([ADR 0002](docs/adr/0002-release-lockstep-with-core.md), adapted from
-core's ADR 0005): SDK `v0.7.x` targets core `0.7`. A worker built on SDK
+core's ADR 0005): SDK `v0.8.x` targets core `0.8`. A worker built on SDK
 `vX.Y.z` tags itself `vX.Y.n`, passes it as `Config.Release`, and the
 release check in `workersdk` refuses an incompatible core. Within a minor
 the exported API is append-only; `make api-compat` (gorelease) guards it and
