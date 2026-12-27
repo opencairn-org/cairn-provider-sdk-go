@@ -32,7 +32,78 @@ var ErrNoData = errors.New("fitmap: no session or record data")
 // FromFIT decodes the first FIT file in r (chained files are rare and
 // ignored) and maps it. A corrupt or truncated file is an error; checksum
 // errors are not tolerated.
+//
+// A multisport file (several sessions) is mapped as one activity: the first
+// session's header with every record and lap of the file. Use FromFITLegs to
+// get one activity per session instead.
 func FromFIT(r io.Reader) (*Result, error) {
+	act, err := decodeActivity(r)
+	if err != nil {
+		return nil, err
+	}
+	return mapSession(act, sessionOf(act), act.Records, act.Laps), nil
+}
+
+// FromFITLegs is FromFIT for multisport files: one Result per session, in
+// order, each with the records and laps of its own time span. A triathlon
+// gives five (swim, transition, ride, transition, run); the transitions have
+// the type ACTIVITY_TYPE_TRANSITION.
+//
+// On a file with several sessions every payload carries multisport_group,
+// multisport_leg_index (from 1) and multisport_leg_count, the contract of
+// cairn-core 0.8 for a multisport event. The group is derived from the
+// file's serial number and first start time; a worker that knows the
+// provider's own id of the event should overwrite it on every leg. Each leg
+// still needs its own external id from the caller.
+//
+// A file with one session or none gives one Result, the same as FromFIT, and
+// no multisport fields.
+func FromFITLegs(r io.Reader) ([]*Result, error) {
+	act, err := decodeActivity(r)
+	if err != nil {
+		return nil, err
+	}
+	if len(act.Sessions) < 2 {
+		return []*Result{mapSession(act, sessionOf(act), act.Records, act.Laps)}, nil
+	}
+	sessions := append([]*mesgdef.Session(nil), act.Sessions...)
+	sort.SliceStable(sessions, func(i, j int) bool { return sessions[i].StartTime.Before(sessions[j].StartTime) })
+	group := fmt.Sprintf("fit:%d:%d", fileInfo(act).SerialNumber, sessions[0].StartTime.Unix())
+	legs := make([]*Result, 0, len(sessions))
+	for i, s := range sessions {
+		// A leg owns everything from its start up to the next leg's start;
+		// the first also what precedes it, the last the rest of the file.
+		var from, until time.Time
+		if i > 0 {
+			from = s.StartTime
+		}
+		if i+1 < len(sessions) {
+			until = sessions[i+1].StartTime
+		}
+		leg := mapSession(act, s,
+			between(act.Records, from, until, func(r *mesgdef.Record) time.Time { return r.Timestamp }),
+			between(act.Laps, from, until, func(l *mesgdef.Lap) time.Time { return l.StartTime }))
+		p := leg.Activity.Payload
+		p.MultisportGroup, p.MultisportLegIndex, p.MultisportLegCount = group, int32(i+1), int32(len(sessions)) //nolint:gosec // G115: a file has a handful of sessions
+		legs = append(legs, leg)
+	}
+	return legs, nil
+}
+
+// between keeps the messages timed in [from, until); a zero bound is open.
+func between[T any](in []T, from, until time.Time, at func(T) time.Time) []T {
+	var out []T
+	for _, m := range in {
+		if t := at(m); (from.IsZero() || !t.Before(from)) && (until.IsZero() || t.Before(until)) {
+			out = append(out, m)
+		}
+	}
+	return out
+}
+
+// decodeActivity decodes the first FIT file in r as an activity file, its
+// records sorted by time.
+func decodeActivity(r io.Reader) (*filedef.Activity, error) {
 	fit, err := decoder.New(r).Decode()
 	if err != nil {
 		return nil, fmt.Errorf("fitmap: decode FIT: %w", err)
@@ -45,22 +116,26 @@ func FromFIT(r io.Reader) (*Result, error) {
 		return nil, ErrNoData
 	}
 	sort.Slice(act.Records, func(i, j int) bool { return act.Records[i].Timestamp.Before(act.Records[j].Timestamp) })
-	session := sessionOf(act)
+	return act, nil
+}
+
+// mapSession maps one session with the records and laps that belong to it.
+func mapSession(act *filedef.Activity, session *mesgdef.Session, records []*mesgdef.Record, sessionLaps []*mesgdef.Lap) *Result {
 	start := session.StartTime
-	if start.IsZero() && len(act.Records) > 0 {
-		start = act.Records[0].Timestamp
+	if start.IsZero() && len(records) > 0 {
+		start = records[0].Timestamp
 	}
 
-	cols := recordColumns(act.Records, start)
+	cols := recordColumns(records, start)
 	stream := cols.stream()
 	payload := sessionPayload(session, act, start)
 	payload.Summary = sessionSummary(session, stream)
-	payload.Laps = laps(act.Laps, start)
+	payload.Laps = laps(sessionLaps, start)
 	payload.StreamSummary = streamSummary(stream)
 
 	info := fileInfo(act)
 	info.StartTime, info.NativeType, info.Sessions, info.Samples = start.UTC(), payload.ProviderNativeType, len(act.Sessions), cols.n
-	return &Result{Activity: &workerv1.ImportedActivity{Payload: payload, Stream: stream}, Info: info}, nil
+	return &Result{Activity: &workerv1.ImportedActivity{Payload: payload, Stream: stream}, Info: info}
 }
 
 // sessionOf is the first session, or one synthesised from the records.

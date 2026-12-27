@@ -15,7 +15,7 @@ natsbus/     the JetStream bus adapter and the shared KV rate limiter (per-secon
 oauth/       x/oauth2 token source over Cairn's token store, RFC 6749 refresher, code-exchange helper
 kvlock/      compare-and-set leases on a KV bucket (once-per-pool work)
 webhook/     constant-time HMAC-SHA256 signature checks (hex/base64, body or timestamp+body)
-fitmap/      FIT and GPX files to cairn.worker.v1.ImportedActivity
+fitmap/      FIT and GPX files to cairn.worker.v1.ImportedActivity, a multisport FIT file as one per leg
 capability/  the data-type taxonomy and the capability manifest
 port/        the interfaces the worker consumes (JobBus, KV, RateLimiter, typed errors)
 inmem/       in-memory bus and KV for unit tests
@@ -69,35 +69,11 @@ export CAIRN_NATS_URL=nats://localhost:4222 CAIRN_WORKER_NAME=acme-fetcher ACME_
 go run ./examples/minimal
 ```
 
-## Before release (lockstep with cairn-core v0.8.0)
-
-cairn-core v0.8.0 adds multisport to the worker contract. A multisport event
-(triathlon, duathlon, brick workout) is one activity per leg: every leg is its
-own `ActivitySourcePayload` with its own external id, and the legs share
-`multisport_group` (any string unique per event and account), with
-`multisport_leg_index` (from 1) and `multisport_leg_count`. The change-over
-between two legs is a payload of the new type `ACTIVITY_TYPE_TRANSITION`.
-The list below is what is left to do before the release that ships in step
-with core v0.8.0.
-
-- [ ] Regenerate the protocol stubs from cairn-core v0.8.0
-      (`scripts/sync-proto.sh ../cairn-core`).
-- [ ] State core v0.8.0 as the minimum core version (this README and the
-      release notes).
-- [ ] Add the changes to `CHANGELOG.md`.
-- [ ] FIT mapper (`fitmap`): return one result per session of a multisport
-      file, each with `multisport_group`, `multisport_leg_index` and
-      `multisport_leg_count` set.
-- [ ] FIT mapper: map the FIT sport "transition" to
-      `ACTIVITY_TYPE_TRANSITION`.
-- [ ] Add a test with a multisport FIT fixture (legs, transitions, group
-      fields).
-
 ## Versioning
 
 The SDK's **major.minor equals the cairn-core contract it implements**
 ([ADR 0002](docs/adr/0002-release-lockstep-with-core.md), adapted from
-core's ADR 0005): SDK `v0.7.x` targets core `0.7`. A worker built on SDK
+core's ADR 0005): SDK `v0.8.x` targets core `0.8`. A worker built on SDK
 `vX.Y.z` tags itself `vX.Y.n`, passes it as `Config.Release`, and the
 release check in `workersdk` refuses an incompatible core. Within a minor
 the exported API is append-only; `make api-compat` (gorelease) guards it and

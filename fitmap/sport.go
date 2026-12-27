@@ -51,6 +51,7 @@ var (
 		typedef.SportRacket:                k(cairnv1.ActivityType_ACTIVITY_TYPE_TENNIS, cairnv1.Discipline_DISCIPLINE_UNSPECIFIED),
 		typedef.SportWheelchairPushWalk:    k(cairnv1.ActivityType_ACTIVITY_TYPE_WHEELCHAIR, cairnv1.Discipline_DISCIPLINE_UNSPECIFIED),
 		typedef.SportWheelchairPushRun:     k(cairnv1.ActivityType_ACTIVITY_TYPE_WHEELCHAIR, cairnv1.Discipline_DISCIPLINE_UNSPECIFIED),
+		typedef.SportTransition:            k(cairnv1.ActivityType_ACTIVITY_TYPE_TRANSITION, cairnv1.Discipline_DISCIPLINE_UNSPECIFIED),
 	}
 	cyclingSubs = map[typedef.SubSport]kind{
 		typedef.SubSportRoad:            k(cairnv1.ActivityType_ACTIVITY_TYPE_RIDE, cairnv1.Discipline_DISCIPLINE_RIDE_ROAD),

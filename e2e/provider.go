@@ -17,7 +17,7 @@ import (
 
 // workerRelease is stamped into the worker binary; same major.minor as
 // the SDK and core (ADR 0005), so the compatibility check is exercised for real.
-const workerRelease = "v0.7.0"
+const workerRelease = "v0.8.0"
 
 // providerRun is one provider's processes and the values its spec expands.
 type providerRun struct {
