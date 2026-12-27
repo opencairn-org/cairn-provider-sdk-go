@@ -69,6 +69,30 @@ export CAIRN_NATS_URL=nats://localhost:4222 CAIRN_WORKER_NAME=acme-fetcher ACME_
 go run ./examples/minimal
 ```
 
+## Before release (lockstep with cairn-core v0.8.0)
+
+cairn-core v0.8.0 adds multisport to the worker contract. A multisport event
+(triathlon, duathlon, brick workout) is one activity per leg: every leg is its
+own `ActivitySourcePayload` with its own external id, and the legs share
+`multisport_group` (any string unique per event and account), with
+`multisport_leg_index` (from 1) and `multisport_leg_count`. The change-over
+between two legs is a payload of the new type `ACTIVITY_TYPE_TRANSITION`.
+The list below is what is left to do before the release that ships in step
+with core v0.8.0.
+
+- [ ] Regenerate the protocol stubs from cairn-core v0.8.0
+      (`scripts/sync-proto.sh ../cairn-core`).
+- [ ] State core v0.8.0 as the minimum core version (this README and the
+      release notes).
+- [ ] Add the changes to `CHANGELOG.md`.
+- [ ] FIT mapper (`fitmap`): return one result per session of a multisport
+      file, each with `multisport_group`, `multisport_leg_index` and
+      `multisport_leg_count` set.
+- [ ] FIT mapper: map the FIT sport "transition" to
+      `ACTIVITY_TYPE_TRANSITION`.
+- [ ] Add a test with a multisport FIT fixture (legs, transitions, group
+      fields).
+
 ## Versioning
 
 The SDK's **major.minor equals the cairn-core contract it implements**
